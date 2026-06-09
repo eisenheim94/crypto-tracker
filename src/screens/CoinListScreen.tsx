@@ -1,15 +1,57 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/types';
+import { useCoinsQuery } from '../hooks/useCoinsQuery';
+import { useCoinSearch } from '../hooks/useCoinSearch';
+import { CoinListItem } from '../components/CoinListItem';
+import { SearchBar } from '../components/SearchBar';
+import { StateView } from '../components/StateView';
 import { colors } from '../theme/colors';
 
-export function CoinListScreen() {
+type Props = NativeStackScreenProps<RootStackParamList, 'CoinList'>;
+
+export function CoinListScreen({ navigation }: Props) {
+  const { data, isLoading, isError, refetch, isRefetching } = useCoinsQuery();
+  const [query, setQuery] = useState('');
+  const filtered = useCoinSearch(data ?? [], query);
+
+  if (isLoading) {
+    return <StateView variant="loading" />;
+  }
+  if (isError) {
+    return (
+      <StateView
+        variant="error"
+        message="Couldn't load coins. Check your connection and try again."
+        onRetry={() => refetch()}
+      />
+    );
+  }
+
   return (
     <View style={styles.container}>
-      <Text style={styles.text}>Coins list coming soon</Text>
+      <SearchBar value={query} onChangeText={setQuery} />
+      <FlatList
+        data={filtered}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <CoinListItem coin={item} onPress={() => navigation.navigate('CoinDetails', { coin: item })} />
+        )}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        ListEmptyComponent={<StateView variant="empty" message="No coins match your search." />}
+        contentContainerStyle={filtered.length === 0 ? styles.emptyContent : undefined}
+        refreshControl={
+          <RefreshControl refreshing={isRefetching} onRefresh={() => refetch()} tintColor={colors.accent} />
+        }
+        keyboardDismissMode="on-drag"
+      />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
-  text: { color: colors.textMuted },
+  container: { flex: 1, backgroundColor: colors.background },
+  separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginLeft: 64 },
+  emptyContent: { flexGrow: 1 },
 });
