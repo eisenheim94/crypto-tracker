@@ -9,7 +9,11 @@ export function RootNavigator() {
   return (
     <Stack.Navigator>
       <Stack.Screen name="CoinList" component={CoinListScreen} options={{ title: 'Crypto Tracker' }} />
-      <Stack.Screen name="CoinDetails" component={CoinDetailsScreen} options={{ title: 'Details' }} />
+      <Stack.Screen
+        name="CoinDetails"
+        component={CoinDetailsScreen}
+        options={{ title: 'Details', headerBackButtonDisplayMode: 'minimal' }}
+      />
     </Stack.Navigator>
   );
 }

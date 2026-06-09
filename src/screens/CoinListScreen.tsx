@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/types';
 import { useCoinsQuery } from '../hooks/useCoinsQuery';
@@ -8,10 +9,12 @@ import { CoinListItem } from '../components/CoinListItem';
 import { SearchBar } from '../components/SearchBar';
 import { StateView } from '../components/StateView';
 import { colors } from '../theme/colors';
+import { spacing } from '../theme/spacing';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'CoinList'>;
 
 export function CoinListScreen({ navigation }: Props) {
+  const insets = useSafeAreaInsets();
   const { data, isLoading, isError, refetch, isRefetching } = useCoinsQuery();
   const [query, setQuery] = useState('');
   const filtered = useCoinSearch(data ?? [], query);
@@ -40,7 +43,10 @@ export function CoinListScreen({ navigation }: Props) {
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListEmptyComponent={<StateView variant="empty" message="No coins match your search." />}
-        contentContainerStyle={filtered.length === 0 ? styles.emptyContent : undefined}
+        contentContainerStyle={[
+          { paddingBottom: insets.bottom + spacing.md },
+          filtered.length === 0 && styles.emptyContent,
+        ]}
         refreshControl={
           <RefreshControl refreshing={isRefetching} onRefresh={() => refetch()} tintColor={colors.accent} />
         }
