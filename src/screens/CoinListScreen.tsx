@@ -5,6 +5,8 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../navigation/types';
 import { useCoinsQuery } from '../hooks/useCoinsQuery';
 import { useCoinSearch } from '../hooks/useCoinSearch';
+import { useFavorites } from '../hooks/useFavorites';
+import { useFavoritesFirst } from '../hooks/useFavoritesFirst';
 import { CoinListItem } from '../components/CoinListItem';
 import { SearchBar } from '../components/SearchBar';
 import { StateView } from '../components/StateView';
@@ -18,6 +20,8 @@ export function CoinListScreen({ navigation }: Props) {
   const { data, isLoading, isError, refetch, isRefetching } = useCoinsQuery();
   const [query, setQuery] = useState('');
   const filtered = useCoinSearch(data ?? [], query);
+  const { ids: favoriteIds, isFavorite } = useFavorites();
+  const coins = useFavoritesFirst(filtered, favoriteIds);
 
   if (isLoading) {
     return <StateView variant="loading" />;
@@ -36,16 +40,20 @@ export function CoinListScreen({ navigation }: Props) {
     <View style={styles.container}>
       <SearchBar value={query} onChangeText={setQuery} />
       <FlatList
-        data={filtered}
+        data={coins}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <CoinListItem coin={item} onPress={() => navigation.navigate('CoinDetails', { coin: item })} />
+          <CoinListItem
+            coin={item}
+            isFavorite={isFavorite(item.id)}
+            onPress={() => navigation.navigate('CoinDetails', { coin: item })}
+          />
         )}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListEmptyComponent={<StateView variant="empty" message="No coins match your search." />}
         contentContainerStyle={[
           { paddingBottom: insets.bottom + spacing.md },
-          filtered.length === 0 && styles.emptyContent,
+          coins.length === 0 && styles.emptyContent,
         ]}
         refreshControl={
           <RefreshControl refreshing={isRefetching} onRefresh={() => refetch()} tintColor={colors.accent} />
